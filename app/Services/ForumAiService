@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
+class ForumAiService
+{
+    public function answerFromTeacherMaterial(string $question, ?string $teacherMaterial, int $waitMinutes = 10): string
+    {
+        $cleanMaterial = trim((string) $teacherMaterial);
+        $cleanQuestion = trim($question);
+
+        if ($cleanMaterial === '') {
+            return "Guru belum menambahkan materi rujukan untuk forum mandiri ini. Pertanyaanmu sudah tercatat dan akan dijawab guru (estimasi tunggu {$waitMinutes} menit).";
+        }
+
+        $apiKey = config('services.gemini.key') ?? env('GEMINI_API_KEY');
+        if (blank($apiKey)) {
+            return "Asisten AI belum terhubung ke kunci API. Sambil menunggu balasan guru, silakan baca ulang materi yang sudah dibagikan guru di kelas.";
+        }
+
+        $systemPrompt = "Kamu adalah asisten belajar AKSALA. Jawab HANYA berdasarkan Materi Guru di bawah ini. "
+            . "Jika pertanyaan berada di luar materi tersebut, katakan dengan sopan bahwa informasi tidak ada di materi guru dan sarankan menunggu balasan guru. "
+            . "Gunakan bahasa Indonesia yang sopan, singkat, dan membimbing.\n\n"
+            . "MATERI GURU:\n{$cleanMaterial}";
+
+        try {
+            $response = Http::timeout(20)->post(
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={$apiKey}",
+                [
+                    'system_instruction' => [
+                        'parts' => [['text' => $systemPrompt]],
+                    ],
+                    'contents' => [
+                        [
+                            'role' => 'user',
+                            'parts' => [['text' => $cleanQuestion]],
+                        ],
+                    ],
+                ]
+            );
+
+            if ($response->successful()) {
+                $text = data_get($response->json(), 'candidates.0.content.parts.0.text');
+                if (is_string($text) && trim($text) !== '') {
+                    return trim($text);
+                }
+            }
+        } catch (Throwable) {
+            // Jatuh ke fallback aman agar tidak memicu 500 Server Error
+        }
+
+        return "Maaf, Asisten AI sedang sibuk memproses jawaban. Pertanyaanmu tetap tersimpan dan menunggu balasan guru.";
+    }
+}

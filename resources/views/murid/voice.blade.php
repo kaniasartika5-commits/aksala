@@ -686,6 +686,25 @@
                             <input type="url" name="media_link" placeholder="https://...">
                         </div>
                     </div>
+                                      </div>
+              </div>
+
+              <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:12px 14px; margin:12px 0; font-size:13px; color:#14532d; line-height:1.55;">
+                  <strong>Gunakan Bahasa yang Baik, Sopan, dan Santun</strong>
+                  <ul style="margin:6px 0 0; padding-left:18px;">
+                      <li>Awali pesan dengan sapaan yang hormat (misalnya <em>Assalamualaikum</em> atau <em>Selamat pagi/siang, Bu/Pak</em>).</li>
+                      <li>Sampaikan pertanyaan, kendala, atau keluhan secara jujur dan jelas tanpa kata kasar, sindiran, atau singkatan berlebihan.</li>
+                      <li>Meskipun chat ini privat berdua dengan guru, tetap jaga adab dan hargai waktu balasan guru.</li>
+                  </ul>
+                  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+                      <button type="button" onclick="aksalaIsiVoice(this, 'Assalamualaikum Bu/Pak, izin bertanya terkait pembelajaran. Bagian yang belum saya pahami adalah... Mohon arahannya, terima kasih.')" style="background:#ecfdf5; color:#047857; border:1px solid #6ee7b7; padding:6px 11px; border-radius:9px; font-size:12.5px; font-weight:700; cursor:pointer;">+ Tanya Sopan</button>
+                      <button type="button" onclick="aksalaIsiVoice(this, 'Permisi Bu/Pak, saya ingin menyampaikan kendala tugas secara privat karena... Mohon solusinya, terima kasih.')" style="background:#ecfdf5; color:#047857; border:1px solid #6ee7b7; padding:6px 11px; border-radius:9px; font-size:12.5px; font-weight:700; cursor:pointer;">+ Kendala Tugas</button>
+                      <button type="button" onclick="aksalaIsiVoice(this, 'Selamat siang Bu/Pak, izin menyampaikan masukan terkait proses belajar. Terima kasih atas bimbingannya.')" style="background:#ecfdf5; color:#047857; border:1px solid #6ee7b7; padding:6px 11px; border-radius:9px; font-size:12.5px; font-weight:700; cursor:pointer;">+ Masukan Belajar</button>
+                  </div>
+              </div>
+
+              <button type="submit" class="btn-primary">Kirim Aspirasi Privat</button>
+          </form>
 
                     <button type="submit" class="btn-primary">Kirim Aspirasi Privat</button>
                 </form>
@@ -695,6 +714,7 @@
 
     <footer>AKSALA &bull; by Kania</footer>
 
+    
     <script>
         function toggleMenu(id, event) {
             event.stopPropagation();
@@ -708,6 +728,15 @@
         function toggleEdit(id) {
             const el = document.getElementById(id);
             if (el) el.classList.toggle('open');
+        }
+
+        function aksalaIsiVoice(btn, teks) {
+             const form = btn.closest('form');
+             const field = form ? form.querySelector('textarea, input[type="text"]') : null;
+               if (field) {
+                field.value = teks;
+                field.focus();
+            }
         }
 
         document.addEventListener('click', function () {

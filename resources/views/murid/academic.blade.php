@@ -236,6 +236,7 @@
         </div>
     </div>
 
+
     <footer>AKSALA &bull; by Kania</footer>
 
     <script>

@@ -59,6 +59,7 @@
             border-radius: 10px;
             font-weight: 700;
             cursor: pointer;
+            white-space: nowrap;
         }
         .btn-open-media {
             background: #ecfdf5;
@@ -84,7 +85,38 @@
         .ch-tab-btn.active { background: #059669; color: #ffffff; border-color: #059669; }
         .ch-pane { display: none; }
         .ch-pane.active { display: block; }
-        .comment-item { background: #f0fdf4; border-left: 3px solid #059669; padding: 10px 12px; border-radius: 8px; margin-top: 8px; }
+        .comment-item {
+            background: #f0fdf4;
+            border-left: 3px solid #059669;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+        }
+        .comment-meta {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .etiquette-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin: 10px 0 8px;
+            font-size: 13px;
+            color: #14532d;
+            line-height: 1.5;
+        }
+        .etiquette-box ul {
+            margin: 6px 0 0;
+            padding-left: 18px;
+        }
+        .template-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
         .status-msg {
             background: #dcfce7;
             border: 1px solid #86efac;
@@ -98,6 +130,25 @@
     </style>
 </head>
 <body>
+    @php
+        $chapters = collect($chapters ?? [])->filter()->values();
+        $authUserId = auth()->id();
+        $tz = config('app.timezone', 'Asia/Jakarta');
+
+        $formatWib = function ($value) use ($tz) {
+            if (empty($value)) {
+                return null;
+            }
+            try {
+                return \Illuminate\Support\Carbon::parse($value)
+                    ->timezone($tz)
+                    ->format('d M Y H:i') . ' WIB';
+            } catch (\Throwable $e) {
+                return null;
+            }
+        };
+    @endphp
+
     <header>
         <div class="nav-links">
             <a href="{{ route('dashboard') }}">&#8592; Dashboard Awal</a>
@@ -118,54 +169,123 @@
             <div class="status-msg">{{ session('status') }}</div>
         @endif
 
-        @if($chapters->isNotEmpty())
+        @if ($chapters->isNotEmpty())
             <div class="box">
                 <h2 style="margin-bottom:10px;">Pilih Bab Bacaan</h2>
                 <div class="chapter-tabs">
-                    @foreach($chapters as $i => $chapter)
-                        <button type="button" class="ch-tab-btn {{ $i === 0 ? 'active' : '' }}" data-ch="{{ $chapter->id }}" onclick="switchChapter({{ $chapter->id }})">
-                            {{ $chapter->title }}
+                    @foreach ($chapters as $i => $chapter)
+                        <button
+                            type="button"
+                            class="ch-tab-btn {{ $i === 0 ? 'active' : '' }}"
+                            data-ch="{{ $chapter->id }}"
+                            onclick="switchChapter({{ $chapter->id }})"
+                        >
+                            {{ $chapter->title ?? 'Bab ' . ($i + 1) }}
                         </button>
                     @endforeach
                 </div>
             </div>
 
-            @foreach($chapters as $i => $chapter)
+            @foreach ($chapters as $i => $chapter)
+                @php
+                    $materials = collect($chapter->materials ?? [])->filter()->values();
+                    $chapterTitle = $chapter->title ?? 'Bab ' . ($i + 1);
+                @endphp
+
                 <div id="ch-pane-{{ $chapter->id }}" class="box ch-pane {{ $i === 0 ? 'active' : '' }}">
-                    <h2>{{ $chapter->title }}</h2>
-                    @if($chapter->description)
+                    <h2>{{ $chapterTitle }}</h2>
+                    @if (!empty($chapter->description))
                         <p style="color:#475569; margin-top:0;">{{ $chapter->description }}</p>
                     @endif
 
-                    @forelse($chapter->materials as $mat)
-                        <div style="border-top:1px solid #e2e8f0; padding-top:14px; margin-top:14px;">
-                            <h3>{{ $mat->subchapter_title }}</h3>
-                            @if($mat->content)
+                    @forelse ($materials as $mat)
+                        @php
+                            $comments = collect($mat->comments ?? [])
+                                ->filter(fn ($cmt) => $cmt && (int) ($cmt->user_id ?? 0) === (int) $authUserId);
+                            $hasAttachment = !empty($mat->attachment_file);
+                            $hasMediaLink = !empty($mat->media_link);
+                            $subTitle = $mat->subchapter_title ?? 'Subbab Bacaan';
+                        @endphp
+
+                        <div class="material-block" style="border-top:1px solid #e2e8f0; padding-top:14px; margin-top:14px;">
+                            <h3>{{ $subTitle }}</h3>
+                            @if (!empty($mat->content))
                                 <p style="line-height:1.65; color:#1e293b;">{{ $mat->content }}</p>
                             @endif
 
-                            @if($mat->attachment_file || $mat->media_link)
+                            @if ($hasAttachment || $hasMediaLink)
                                 <form method="POST" action="{{ route('murid.materials.open', $mat) }}" style="margin:8px 0;">
                                     @csrf
                                     <button type="submit" class="btn-open-media">
-                                        {{ $mat->attachment_file ? 'Buka & Catat File Materi' : 'Buka & Catat Link Video/Materi' }} &#8599;
+                                        {{ $hasAttachment ? 'Buka & Catat File Materi' : 'Buka & Catat Link Video/Materi' }} &#8599;
                                     </button>
                                 </form>
                             @endif
 
-                            <p style="font-size:13px; color:#475569; margin-bottom:6px;">Tanya / Keluhan Privat ke Guru (Hanya terlihat oleh kamu &amp; guru):</p>
-                            @foreach($mat->comments as $cmt)
+                            <p style="font-size:13px; color:#475569; margin-bottom:6px;">
+                                Tanya / Keluhan Privat ke Guru (Hanya terlihat oleh kamu &amp; guru):
+                            </p>
+
+                            @foreach ($comments as $cmt)
+                                @php
+                                    $cmtTime = $formatWib($cmt->created_at ?? null);
+                                    $replyTime = $formatWib($cmt->replied_at ?? $cmt->updated_at ?? null);
+                                @endphp
                                 <div class="comment-item">
-                                    <div><strong>Kamu:</strong> {{ $cmt->message }}</div>
-                                    @if($cmt->teacher_reply)
-                                        <div style="margin-top:6px; color:#0369a1;"><strong>Balasan Guru:</strong> {{ $cmt->teacher_reply }}</div>
+                                    <div><strong>Kamu:</strong> {{ $cmt->message ?? '' }}</div>
+                                    @if ($cmtTime)
+                                        <div class="comment-meta">Dikirim: {{ $cmtTime }}</div>
+                                    @endif
+
+                                    @if (!empty($cmt->teacher_reply))
+                                        <div style="margin-top:6px; color:#0369a1;">
+                                            <strong>Balasan Guru:</strong> {{ $cmt->teacher_reply }}
+                                        </div>
+                                        @if ($replyTime && !empty($cmt->replied_at))
+                                            <div class="comment-meta">Dibalas: {{ $replyTime }}</div>
+                                        @endif
                                     @endif
                                 </div>
                             @endforeach
 
-                            <form method="POST" action="{{ route('murid.materials.comment', $mat) }}" style="display:flex; gap:8px; margin-top:10px;">
+                            <div class="etiquette-box">
+                                <strong>Etika Bahasa Chat Privat dengan Guru:</strong>
+                                <ul>
+                                    <li>Awali dengan sapaan yang sopan (misalnya <em>Assalamualaikum / Selamat pagi, Bu/Pak</em>).</li>
+                                    <li>Sebutkan bagian materi atau kendala secara jelas, hindari bahasa kasar, sindiran, atau singkatan berlebihan.</li>
+                                    <li>Hargai waktu balasan guru; pesan ini bersifat privat untuk kamu dan guru.</li>
+                                </ul>
+                                <div class="template-chips">
+                                    <button
+                                        type="button"
+                                        class="btn-open-media"
+                                        data-template="Selamat pagi Bu/Pak, izin bertanya untuk subbab {{ $subTitle }} ({{ $chapterTitle }}). Bagian yang belum saya pahami adalah... Mohon arahannya, terima kasih."
+                                        onclick="fillCommentTemplate(this)"
+                                    >
+                                        + Tanya Materi
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn-open-media"
+                                        data-template="Permisi Bu/Pak, saya mengalami kendala saat membuka/memahami {{ $subTitle }} karena... Mohon solusinya, terima kasih."
+                                        onclick="fillCommentTemplate(this)"
+                                    >
+                                        + Kendala Akses
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn-open-media"
+                                        data-template="Selamat siang Bu/Pak, izin menyampaikan masukan terkait {{ $subTitle }}. Saya merasa... Terima kasih atas bimbingannya."
+                                        onclick="fillCommentTemplate(this)"
+                                    >
+                                        + Masukan Belajar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <form method="POST" action="{{ route('murid.materials.comment', $mat) }}" style="display:flex; gap:8px; margin-top:8px;">
                                 @csrf
-                                <input type="text" name="message" placeholder="Contoh: Bu, bagian ini saya kurang paham..." required>
+                                <input type="text" name="message" placeholder="Tulis pesan sopan untuk guru, contoh: Bu, bagian ini saya kurang paham..." required>
                                 <button type="submit" class="btn-primary">Kirim</button>
                             </form>
                         </div>
@@ -191,6 +311,16 @@
             document.querySelectorAll('.ch-pane').forEach(pane => {
                 pane.classList.toggle('active', pane.id === 'ch-pane-' + chapterId);
             });
+        }
+
+        function fillCommentTemplate(btn) {
+            const template = btn.getAttribute('data-template') || '';
+            const block = btn.closest('.material-block');
+            const input = block ? block.querySelector('form[action*="comment"] input[name="message"]') : null;
+            if (input) {
+                input.value = template;
+                input.focus();
+            }
         }
     </script>
 </body>
