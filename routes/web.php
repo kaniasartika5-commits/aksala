@@ -135,6 +135,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/learning', [AksalaController::class, 'muridLearning'])->name('learning');
         Route::get('/materials/{material}/open', [AksalaController::class, 'recordMaterialOpen'])->name('materials.open');
         Route::post('/materials/{material}/comments', [AksalaController::class, 'storeMaterialComment'])->name('materials.comments.store');
+        Route::post('/materials/{material}/comment', [AksalaController::class, 'storeMaterialComment'])->name('materials.comment');
 
         Route::get('/voice', [StudentVoiceController::class, 'muridVoice'])->name('voice');
         Route::post('/voice/sessions/{session}/messages', [StudentVoiceController::class, 'storeForumMessage'])->name('voice.messages.store');
