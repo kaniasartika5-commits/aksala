@@ -205,6 +205,17 @@ class AksalaController extends Controller
                 ->get()
             : collect();
 
+        $selectedClassId = (int) (session('active_class_id') ?? request('class_id') ?? 0);
+        $lastSession = \App\Models\AttendanceSession::query()
+            ->where('school_class_id', $selectedClassId)
+            ->orderByDesc('meeting_number')
+            ->first();
+            
+        $nextMeeting = $lastSession ? ((int) $lastSession->meeting_number + 1) : 1;
+        $minSessionDate = $lastSession
+            ? \Illuminate\Support\Carbon::parse($lastSession->session_date)->addDay()->toDateString()
+            : now()->toDateString();
+
         return view('guru.academic', compact(
             'classes', 'selectedClassId', 'students', 'sessions', 'chapters', 'submissions'
         ));
@@ -213,6 +224,41 @@ class AksalaController extends Controller
     public function saveAttendanceSession(Request $request)
     {
         $this->ensureGuru();
+
+        $classId = (int) ($request->input('school_class_id') ?? $request->input('class_id'));
+        $lastSession = \App\Models\AttendanceSession::query()
+            ->where('school_class_id', $classId)
+            ->orderByDesc('meeting_number')
+            ->first();
+            
+        $expectedMeeting = $lastSession ? ((int) $lastSession->meeting_number + 1) : 1;
+        $sessionDate = \Illuminate\Support\Carbon::parse(
+            $request->input('session_date', now()->toDateString())
+        )->toDateString();
+            
+        if ($lastSession) {
+            $lastDate = \Illuminate\Support\Carbon::parse($lastSession->session_date)->toDateString();
+            if ($sessionDate <= $lastDate) {
+                return back()
+                    ->withErrors([
+                        'session_date' => "Tanggal pertemuan ke-{$expectedMeeting} harus lebih besar dari pertemuan ke-{$lastSession->meeting_number} ({$lastDate}).",
+                    ])
+                    ->withInput();
+            }
+        }
+                        
+        $exists = \App\Models\AttendanceSession::query()
+            ->where('school_class_id', $classId)
+            ->where('meeting_number', $expectedMeeting)
+            ->exists();
+                
+        if ($exists) {
+            return back()
+                ->withErrors([
+                    'meeting_number' => "Pertemuan ke-{$expectedMeeting} sudah tercatat.",
+                ])
+                ->withInput();
+        }
 
         $data = $request->validate([
             'school_class_id' => ['required', 'exists:school_classes,id'],

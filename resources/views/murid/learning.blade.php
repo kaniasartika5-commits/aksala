@@ -283,6 +283,15 @@
                                 </div>
                             </div>
 
+                            @if (\Illuminate\Support\Facades\Route::has('murid.materials.comment'))
+                            <form action="{{ route('murid.materials.comment', $material ?? $item ?? 1) }}" method="POST">
+                                @csrf
+                                <button type="submit">+ Masukan Belajar</button>
+                            </form>
+                            @else
+                            <button type="button" disabled title="Fitur masukan belum aktif">+ Masukan Belajar</button>
+                            @endif
+
                             <form method="POST" action="{{ route('murid.materials.comment', $mat) }}" style="display:flex; gap:8px; margin-top:8px;">
                                 @csrf
                                 <input type="text" name="message" placeholder="Tulis pesan sopan untuk guru, contoh: Bu, bagian ini saya kurang paham..." required>

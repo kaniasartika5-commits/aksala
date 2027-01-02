@@ -241,16 +241,39 @@
                         <input type="hidden" name="school_class_id" value="{{ $selectedClassId }}">
                         <div class="row-3">
                             <div>
-                                <label>Pertemuan Ke-</label>
-                                <input type="number" name="meeting_number" min="1" max="200" value="{{ $selectedMeetingNum }}" required>
+                                <label>Pertemuan Ke- (Otomatis)</label>
+                                <input
+                                    type="number"
+                                    name="meeting_number"
+                                    value="{{ $nextMeeting ?? $selectedMeetingNum }}"
+                                    readonly
+                                    style="background:#f3f4f6; cursor:not-allowed;"
+                                >
+                                @error('meeting_number')
+                                    <small style="color:#dc2626;">{{ $message }}</small>
+                                @enderror
                             </div>
                             <div>
                                 <label>Tanggal Absen</label>
-                                <input type="date" name="session_date" value="{{ $activeSession->session_date ?? now()->toDateString() }}" required>
+                                <input
+                                    type="date"
+                                    name="session_date"
+                                    value="{{ old('session_date', $minSessionDate ?? ($activeSession->session_date ?? now()->toDateString())) }}"
+                                    min="{{ $minSessionDate ?? now()->toDateString() }}"
+                                    required
+                                >
+                                @error('session_date')
+                                    <small style="color:#dc2626;">{{ $message }}</small>
+                                @enderror
                             </div>
                             <div>
                                 <label>Topik Pertemuan (Opsional)</label>
-                                <input type="text" name="topic" value="{{ $activeSession->topic ?? '' }}" placeholder="Topik pertemuan...">
+                                <input
+                                    type="text"
+                                    name="topic"
+                                    value="{{ old('topic', $activeSession->topic ?? '') }}"
+                                    placeholder="Topik pertemuan..."
+                                >
                             </div>
                         </div>
 
